@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>微信快捷登录支持检测工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, 'Noto Sans', sans-serif;
+            background: linear-gradient(145deg, #f0f2f5 0%, #e6e9ef 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            max-width: 520px;
+            width: 100%;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 48px;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25), 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+            transition: transform 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .header {
+            background: #07c160;
+            padding: 32px 28px 24px;
+            text-align: center;
+            color: white;
+        }
+
+        .wechat-icon {
+            width: 64px;
+            height: 64px;
+            background: white;
+            border-radius: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .wechat-icon svg {
+            width: 48px;
+            height: 48px;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            margin-bottom: 8px;
+        }
+
+        .sub {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .content {
+            padding: 32px 28px 40px;
+        }
+
+        .status-card {
+            background: #f8f9fc;
+            border-radius: 28px;
+            padding: 28px 20px;
+            text-align: center;
+            margin-bottom: 28px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.02), 0 2px 6px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 0.85rem;
+            padding: 6px 14px;
+            border-radius: 60px;
+            background: #eef2f6;
+            color: #2c3e4e;
+            font-weight: 500;
+        }
+
+        .result-icon {
+            font-size: 56px;
+            line-height: 1;
+        }
+
+        .result-title {
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin: 16px 0 8px;
+        }
+
+        .result-desc {
+            color: #5b6e8c;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            margin-top: 8px;
+        }
+
+        .btn-detect {
+            background: #07c160;
+            border: none;
+            width: 100%;
+            padding: 16px 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 8px rgba(7,193,96,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-detect:hover {
+            background: #05ad55;
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(7,193,96,0.3);
+        }
+
+        .btn-detect:active {
+            transform: scale(0.96);
+        }
+
+        .btn-detect:disabled {
+            background: #b0d9c2;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .info-text {
+            margin-top: 24px;
+            background: #f0f3f9;
+            padding: 16px 20px;
+            border-radius: 24px;
+            font-size: 0.8rem;
+            color: #3a546d;
+            border-left: 4px solid #07c160;
+        }
+
+        .info-text summary {
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .info-text p {
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #8e9eae;
+            padding: 16px 28px 24px;
+            border-top: 1px solid #eef2f6;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 500px) {
+            .card {
+                border-radius: 36px;
+            }
+            .header {
+                padding: 24px 20px;
+            }
+            .content {
+                padding: 24px 20px 32px;
+            }
+            .result-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <div class="wechat-icon">
+            <svg viewBox="0 0 24 24" fill="#07c160" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8.5 12.5C9.33 12.5 10 11.83 10 11C10 10.17 9.33 9.5 8.5 9.5C7.67 9.5 7 10.17 7 11C7 11.83 7.67 12.5 8.5 12.5ZM15.5 12.5C16.33 12.5 17 11.83 17 11C17 10.17 16.33 9.5 15.5 9.5C14.67 9.5 14 10.17 14 11C14 11.83 14.67 12.5 15.5 12.5ZM12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.58 20 4 16.42 4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 16.42 16.42 20 12 20Z" />
+                <circle cx="8.5" cy="11" r="1.5" fill="white"/>
+                <circle cx="15.5" cy="11" r="1.5" fill="white"/>
+            </svg>
+        </div>
+        <h1>微信快捷登录</h1>
+        <div class="sub">环境兼容性检测</div>
+    </div>
+    <div class="content">
+        <div class="status-card" id="statusCard">
+            <div class="indicator">
+                <span class="badge">⚡ 本地通信探测</span>
+                <span class="badge">🔌 端口检测</span>
+            </div>
+            <div id="resultArea">
+                <div class="result-icon">🔍</div>
+                <div class="result-title">尚未检测</div>
+                <div class="result-desc">点击下方按钮，检测当前环境是否支持微信快捷登录</div>
+            </div>
+        </div>
+
+        <button class="btn-detect" id="detectBtn">
+            <span>🔎 开始检测</span>
+        </button>
+
+        <div class="info-text">
+            <details>
+                <summary>📘 检测原理说明</summary>
+                <p>微信PC客户端会在本地开启特定端口（常见13013,13012,13014等），并监听 <strong>https://localhost.weixin.qq.com</strong> 域名。<br>
+                本工具通过向这些端口发起<strong>带超时的fetch请求</strong>，判断端口是否可达、证书是否有效。<br>
+                ✅ 若任意端口连通 → 说明微信客户端正在运行且已登录，<strong>支持快捷登录</strong>。<br>
+                ❌ 全部失败 → 未运行微信客户端 / 未安装证书 / 端口未监听。<br>
+                <span style="color:#07c160;">💡 提示：请确保电脑微信已登录，且浏览器信任微信根证书（微信安装时自动添加）。</span></p>
+            </details>
+        </div>
+    </div>
+    <div class="footer">
+        ⚡ 本地探测 | 仅用于判断微信快捷登录可用性
+    </div>
+</div>
+
+<script>
+    // 根据社区实践和微信本地通信端口列表 (常见活跃端口)
+    const PORTS = [13013, 13012, 13014, 13011, 13010, 14013];
+    // 探测路径: 根路径即可，只要能建立连接(任何HTTP响应都算可达)
+    const BASE_URL = 'https://localhost.weixin.qq.com';
+    // 单个请求超时时间 (ms)
+    const REQUEST_TIMEOUT = 1800;
+    // 整体检测超时补偿 (保证用户等待时间不超过4s)
+    const OVERALL_TIMEOUT = 3500;
+
+    // DOM 元素
+    const detectBtn = document.getElementById('detectBtn');
+    const resultArea = document.getElementById('resultArea');
+
+    // 辅助: 更新UI显示结果 (支持/不支持/检测中/错误)
+    function updateUI(status, detail = '') {
+        if (status === 'loading') {
+            resultArea.innerHTML = `
+                <div class="result-icon">⏳</div>
+                <div class="result-title">检测中...</div>
+                <div class="result-desc">正在探测本地微信端口，请稍候</div>
+            `;
+            return;
+        }
+        
+        if (status === 'supported') {
+            resultArea.innerHTML = `
+                <div class="result-icon">✅</div>
+                <div class="result-title" style="color:#07c160;">支持快捷登录</div>
+                <div class="result-desc">检测到微信客户端正在运行且本地服务端口可用，可启用「微信快捷登录」功能。</div>
+                ${detail ? `<div class="result-desc" style="margin-top: 8px; font-size:0.8rem;">🔍 ${detail}</div>` : ''}
+            `;
+        } 
+        else if (status === 'unsupported') {
+            resultArea.innerHTML = `
+                <div class="result-icon">❌</div>
+                <div class="result-title" style="color:#e74c3c;">当前环境不支持</div>
+                <div class="result-desc">未检测到可用的微信本地服务，可能原因：<br>
+                • 电脑未运行微信客户端 / 未登录账号<br>
+                • 微信版本较旧或未安装根证书<br>
+                • 浏览器安全策略/防火墙阻止了本地连接</div>
+                ${detail ? `<div class="result-desc" style="margin-top: 8px; font-size:0.8rem;">📡 ${detail}</div>` : ''}
+            `;
+        }
+        else if (status === 'error') {
+            resultArea.innerHTML = `
+                <div class="result-icon">⚠️</div>
+                <div class="result-title">检测异常</div>
+                <div class="result-desc">无法完成检测，请检查网络环境或浏览器控制台错误。<br>${detail || '可重试或尝试关闭防火墙/安全软件'}</div>
+            `;
+        }
+    }
+
+    // 带超时和no-cors的fetch探测（核心）
+    function probePort(port, timeoutMs = REQUEST_TIMEOUT) {
+        const url = `${BASE_URL}:${port}/`;
+        // 使用 AbortController 实现超时控制
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+        
+        // 关键：mode: 'no-cors' 避免CORS预检，同时忽略响应内容；但是若端口可达且TLS握手成功，fetch会resolve（即便响应opaque）。
+        // 注意：如果因为证书错误或连接拒绝导致失败，fetch会reject，从而判定端口不可用。
+        return fetch(url, {
+            method: 'HEAD',      // HEAD请求更轻量
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: controller.signal,
+            headers: {
+                'User-Agent': 'WeChatQuickLoginDetector/1.0'
+            }
+        }).then(() => {
+            clearTimeout(timeoutId);
+            // 在no-cors模式下，只要请求被发送且服务器响应（任何状态码，甚至404/500），promise会fulfilled。
+            // 但是若由于证书错误、连接拒绝、超时等会reject。因此此处resolve即表示端口开放并且TLS握手通过。
+            return { port, reachable: true };
+        }).catch((err) => {
+            clearTimeout(timeoutId);
+            // 忽略具体错误，标记不可达
+            return { port, reachable: false, error: err.name };
+        });
+    }
+
+    // 并发探测所有端口，只要有一个可达即判定支持
+    async function checkWeChatSupport() {
+        const startTime = performance.now();
+        
+        // 并发执行所有端口探测
+        const probes = PORTS.map(port => probePort(port));
+        
+        // 设置整体超时保护（避免用户等待太久）
+        const overallTimeoutPromise = new Promise((resolve) => {
+            setTimeout(() => resolve({ timeout: true, results: [] }), OVERALL_TIMEOUT);
+        });
+        
+        // 等待所有探测结束 or 整体超时
+        const raceResult = await Promise.race([
+            Promise.all(probes),
+            overallTimeoutPromise
+        ]);
+        
+        // 处理超时情况
+        if (raceResult && raceResult.timeout === true) {
+            return {
+                supported: false,
+                detail: '检测超时，部分端口未响应，请确认微信客户端已登录并允许本地网络访问。'
+            };
+        }
+        
+        const results = raceResult; // 正常的probe结果数组
+        const reachablePorts = results.filter(r => r.reachable === true).map(r => r.port);
+        const supported = reachablePorts.length > 0;
+        
+        let detailMsg = '';
+        if (supported) {
+            detailMsg = `成功探测到本地端口 ${reachablePorts.join(', ')}，微信本地服务正常。`;
+        } else {
+            const attemptedPorts = PORTS.join(', ');
+            detailMsg = `探测端口 [${attemptedPorts}] 均无法连接 (证书/连接超时或拒绝)。`;
+            // 附加额外诊断信息: 如果有任何错误是证书类型，稍作提示
+            const sslErrors = results.some(r => r.error === 'AbortError' || (r.error && r.error.includes('Failed')));
+            if (sslErrors) {
+                detailMsg += ` 请检查微信根证书是否被浏览器信任，或尝试重新登录微信客户端。`;
+            }
+        }
+        
+        const duration = Math.round(performance.now() - startTime);
+        console.log(`[检测完成] 耗时 ${duration}ms, 支持: ${supported}, 可达端口: ${reachablePorts.join(',') || '无'}`);
+        
+        return {
+            supported,
+            detail: detailMsg,
+            reachablePorts,
+            duration
+        };
+    }
+
+    // 主检测函数（带UI状态切换 & 防止并发点击）
+    let isDetecting = false;
+    
+    async function runDetection() {
+        if (isDetecting) return;
+        isDetecting = true;
+        const originalBtnText = detectBtn.innerHTML;
+        detectBtn.innerHTML = '<span class="loading-spinner"></span> 检测中...';
+        detectBtn.disabled = true;
+        
+        // 重置UI为加载状态
+        updateUI('loading');
+        
+        try {
+            const result = await checkWeChatSupport();
+            if (result.supported) {
+                updateUI('supported', result.detail);
+                // 可选: 播放一个细微的成功反馈
+            } else {
+                updateUI('unsupported', result.detail);
+            }
+        } catch (err) {
+            console.error('检测过程出现未捕获异常:', err);
+            updateUI('error', `检测逻辑异常: ${err.message || '未知错误'}`);
+        } finally {
+            // 恢复按钮
+            detectBtn.innerHTML = originalBtnText;
+            detectBtn.disabled = false;
+            isDetecting = false;
+        }
+    }
+    
+    // 页面加载完毕后，自动执行一次轻量检测 (提升用户体验)
+    let autoDetectDone = false;
+    function autoDetectOnLoad() {
+        if (autoDetectDone) return;
+        autoDetectDone = true;
+        // 延迟一点让页面渲染完成再自动检测
+        setTimeout(() => {
+            if (!isDetecting) {
+                runDetection().catch(e => console.warn('自动检测异常', e));
+            }
+        }, 300);
+    }
+    
+    // 绑定手动检测事件
+    detectBtn.addEventListener('click', () => {
+        runDetection();
+    });
+    
+    // 页面启动自动检测（前提: 不干扰用户手动点击）
+    window.addEventListener('load', () => {
+        autoDetectOnLoad();
+    });
+    
+    // 补充：如果用户处于极端环境 (比如页面在file协议下)，fetch可能因为混合内容而报错，但依旧能完成检测。
+    // 增加一个控制台友好提示
+    if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost') {
+        console.warn('[微信检测] 当前页面为HTTP协议，访问HTTPS本地端口可能触发混合内容警告，但不影响检测逻辑。');
+    }
+</script>
+</body>
+</html>
